@@ -44,6 +44,7 @@ try {
 
         $_SESSION['pending_user_id'] = $userId;
         $_SESSION['pending_email'] = $email;
+        $_SESSION['show_otp_once'] = true;
         if (!send_otp_email($email, $name, $code)) {
             json_response(['ok' => false, 'message' => 'Your account was created, but the email could not be sent. Check SMTP settings in .env, then use Resend code.'], 500);
         }
