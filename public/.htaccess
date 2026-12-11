@@ -1,5 +1,0 @@
-Options -Indexes
-RewriteEngine On
-RewriteRule ^assets/[A-Za-z0-9._-]+$ - [L]
-RewriteRule ^api/ api.php [QSA,L,NC]
-RewriteRule ^ index.php [QSA,L]

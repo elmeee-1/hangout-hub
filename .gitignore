@@ -1,4 +1,5 @@
 .env
-.env.*
-!.env.example
-var/
+/vendor/
+/var/*.sqlite
+/var/*.sqlite-*
+.DS_Store

@@ -1,38 +1,76 @@
-# Hangout Hub
+# Hangout Hub (PHP + SQLite)
 
-Organize hangouts with friends and faculty: football matches, gaming nights, Montazah picnics, coffee breaks and more. Browse detailed suggestions on `/ideas`, pick a plan and create a room with that activity preselected. Create an account, verify it with a one-time code, invite people and chat.
+A simple private-first hangout app for friends: accounts, email OTP verification, public/private rooms, room membership and chat.
 
-## Features
+## Requirements
 
-- Email or optional WhatsApp OTP verification
-- Ready-made activity rooms with privacy and capacity defaults
-- Private rooms hidden from public listings and from non-members
-- Invite links, owner-approved join requests and member-only chat
-- PHP sessions, password hashing, request rate limits and CSRF protection
+- PHP 8.1 or newer
+- PHP extensions: `pdo_sqlite`, `openssl`, `mbstring`
+- Composer
+- Gmail account with 2-Step Verification and a Google App Password (for email OTP)
 
-## Stack
+Check PHP extensions:
 
-| Layer | Choice |
-| --- | --- |
-| App and API | PHP 8.1+ |
-| Database | SQLite through PDO |
-| Chat updates | Browser polling, no separate server |
-| Auth | PHP sessions and `password_hash` |
-| Email OTP | SMTP or Brevo transactional email API |
-| WhatsApp OTP | Optional Twilio REST API |
+```bash
+php -m | grep -Ei "pdo_sqlite|openssl|mbstring"
+```
 
-## Quick start
+## 1. Install
 
-Requirements: PHP 8.1+, `pdo_sqlite`, and OpenSSL. Copy `.env.example` to `.env`, configure email if you want to test registration, then run:
+```bash
+cp .env.example .env
+composer install
+```
 
-```sh
+Open `.env` and set your Gmail details:
+
+```env
+SMTP_USER="your.address@gmail.com"
+SMTP_PASS="your-16-char-google-app-password"
+MAIL_FROM="Hangout Hub <your.address@gmail.com>"
+```
+
+Use a Google App Password, not your regular Gmail password. Keep `.env` private.
+
+## 2. Run locally
+
+From the project root:
+
+```bash
 php -S 127.0.0.1:8000 -t public public/router.php
 ```
 
-Open <http://127.0.0.1:8000>. The SQLite database is created automatically at `var/hangout.sqlite`. No Node.js, npm, Composer, or build step is required.
+Open `http://127.0.0.1:8000`.
 
-See [docs/SETUP.md](docs/SETUP.md) for deployment and mail configuration and [docs/PRIVACY.md](docs/PRIVACY.md) for access rules.
+The SQLite database is created automatically at `var/hangout.sqlite`.
 
-## License
+## 3. Features
 
-MIT
+- Register and verify email with a 6-digit OTP (10-minute expiry)
+- Sign in and sign out
+- Create public and private rooms
+- Join public rooms
+- Join private rooms using an invite code
+- Send and read room messages
+- Responsive layout for mobile and desktop
+
+## 4. Important notes
+
+- Do not upload `.env`, database files, or `vendor/` to GitHub.
+- For production, use HTTPS, set `APP_DEBUG="false"`, use a strong server configuration, add rate limits to OTP/login endpoints, and back up the SQLite database.
+- WhatsApp OTP is shown as optional configuration only. This starter project currently sends OTP by email; Twilio WhatsApp sending is not implemented.
+- The app uses PHP sessions and CSRF tokens. Deploy with the web server document root set to the `public/` folder.
+- If email sending fails, check `SMTP_USER`, `SMTP_PASS`, port `465`, and `SMTP_SECURE="ssl"`. Check your PHP/server error log for the detailed PHPMailer error.
+
+## 5. GitHub
+
+```bash
+git init
+git add .
+git commit -m "Create Hangout Hub PHP app"
+git branch -M main
+git remote add origin https://github.com/elmeee-1/hangout-hub.git
+git push -u origin main
+```
+
+If the remote already contains commits, pull/merge before pushing. Never force-push unless you intentionally want to replace remote history.
