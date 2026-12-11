@@ -64,6 +64,8 @@ function db(): PDO {
     $pdo->exec('PRAGMA foreign_keys = ON');
     $schema = file_get_contents(BASE_PATH . '/database/schema.sql');
     $pdo->exec($schema);
+    // Existing accounts can sign in without completing the old email OTP step.
+    $pdo->exec('UPDATE users SET is_verified = 1 WHERE is_verified = 0');
     return $pdo;
 }
 
