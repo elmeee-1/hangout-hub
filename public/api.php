@@ -71,7 +71,7 @@ try {
         $roomId = (int)$pdo->lastInsertId();
         $pdo->prepare('INSERT INTO room_members (room_id, user_id) VALUES (?, ?)')->execute([$roomId, $user['id']]);
         $pdo->commit();
-        json_response(['ok' => true, 'message' => 'Room created.', 'invite_code' => $invite]);
+        json_response(['ok' => true, 'message' => 'Room created.', 'invite_code' => $invite, 'room_id' => $roomId]);
     }
 
     if ($action === 'join-room') {
@@ -105,7 +105,7 @@ try {
         $member = $pdo->prepare('SELECT 1 FROM room_members WHERE room_id = ? AND user_id = ?');
         $member->execute([$roomId, $user['id']]);
         if (!$member->fetchColumn()) json_response(['ok' => false, 'message' => 'Join this room to view its chat.'], 403);
-        $stmt = $pdo->prepare('SELECT m.id, m.body, m.created_at, u.name FROM messages m JOIN users u ON u.id = m.user_id WHERE m.room_id = ? ORDER BY m.id DESC LIMIT 60');
+        $stmt = $pdo->prepare('SELECT m.id, m.user_id, m.body, m.created_at, u.name FROM messages m JOIN users u ON u.id = m.user_id WHERE m.room_id = ? ORDER BY m.id DESC LIMIT 60');
         $stmt->execute([$roomId]);
         json_response(['ok' => true, 'messages' => array_reverse($stmt->fetchAll())]);
     }
@@ -125,6 +125,39 @@ try {
         $stmt = $pdo->prepare('SELECT r.*, u.name AS owner_name, (SELECT COUNT(*) FROM room_members rm WHERE rm.room_id = r.id) AS member_count, EXISTS(SELECT 1 FROM room_members mine WHERE mine.room_id = r.id AND mine.user_id = ?) AS joined FROM rooms r JOIN users u ON u.id = r.owner_id WHERE r.is_private = 0 OR r.owner_id = ? OR EXISTS(SELECT 1 FROM room_members mine2 WHERE mine2.room_id = r.id AND mine2.user_id = ?) ORDER BY r.id DESC');
         $stmt->execute([$user['id'], $user['id'], $user['id']]);
         json_response(['ok' => true, 'rooms' => $stmt->fetchAll()]);
+    }
+
+    if ($action === 'ideas') {
+        $stmt = $pdo->prepare('SELECT i.id, i.title, i.description, i.activity, i.created_at, u.name AS author_name, COUNT(v.user_id) AS vote_count, EXISTS(SELECT 1 FROM idea_votes mine WHERE mine.idea_id = i.id AND mine.user_id = ?) AS voted FROM ideas i JOIN users u ON u.id = i.user_id LEFT JOIN idea_votes v ON v.idea_id = i.id GROUP BY i.id ORDER BY vote_count DESC, i.id DESC');
+        $stmt->execute([$user['id']]);
+        json_response(['ok' => true, 'ideas' => $stmt->fetchAll()]);
+    }
+
+    if ($action === 'create-idea') {
+        $title = clean_text((string)($data['title'] ?? ''), 80);
+        $description = clean_text((string)($data['description'] ?? ''), 240);
+        $activity = clean_text((string)($data['activity'] ?? 'Other'), 40);
+        if ($title === '') json_response(['ok' => false, 'message' => 'Add a title for your idea.'], 422);
+        $stmt = $pdo->prepare('INSERT INTO ideas (user_id, title, description, activity) VALUES (?, ?, ?, ?)');
+        $stmt->execute([$user['id'], $title, $description, $activity]);
+        json_response(['ok' => true, 'message' => 'Your idea is live.', 'idea_id' => (int)$pdo->lastInsertId()]);
+    }
+
+    if ($action === 'vote-idea') {
+        $ideaId = (int)($data['idea_id'] ?? 0);
+        $exists = $pdo->prepare('SELECT 1 FROM ideas WHERE id = ?');
+        $exists->execute([$ideaId]);
+        if (!$exists->fetchColumn()) json_response(['ok' => false, 'message' => 'This idea is no longer available.'], 404);
+        $vote = $pdo->prepare('SELECT 1 FROM idea_votes WHERE idea_id = ? AND user_id = ?');
+        $vote->execute([$ideaId, $user['id']]);
+        if ($vote->fetchColumn()) {
+            $pdo->prepare('DELETE FROM idea_votes WHERE idea_id = ? AND user_id = ?')->execute([$ideaId, $user['id']]);
+            $voted = false;
+        } else {
+            $pdo->prepare('INSERT INTO idea_votes (idea_id, user_id) VALUES (?, ?)')->execute([$ideaId, $user['id']]);
+            $voted = true;
+        }
+        json_response(['ok' => true, 'voted' => $voted]);
     }
 
     json_response(['ok' => false, 'message' => 'Unknown action.'], 404);
