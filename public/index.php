@@ -17,7 +17,7 @@ $csrf = csrf_token();
   <header class="topbar">
     <a class="brand" href="/"><span class="brand-mark">H</span> Hangout Hub</a>
     <?php if ($user): ?>
-      <div class="user-area"><span><?= htmlspecialchars($user['name']) ?></span><button class="btn btn-quiet" id="logoutBtn">Log out</button></div>
+      <div class="user-area"><span><?= htmlspecialchars($user['name']) ?></span><span id="sessionTimer" data-expires-at="<?= (int)$_SESSION['expires_at'] ?>">Session ends in <strong>30:00</strong></span><button class="btn btn-quiet" id="logoutBtn">Log out</button></div>
     <?php else: ?><span class="top-note">Your people. Your plans.</span><?php endif; ?>
   </header>
 

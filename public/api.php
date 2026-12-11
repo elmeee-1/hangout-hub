@@ -68,6 +68,7 @@ try {
         $stmt->execute([$userId]);
         session_regenerate_id(true);
         $_SESSION['user'] = $stmt->fetch();
+        $_SESSION['expires_at'] = time() + SESSION_DURATION;
         unset($_SESSION['pending_user_id'], $_SESSION['pending_email']);
         json_response(['ok' => true, 'message' => 'Email verified. Welcome to Hangout Hub!']);
     }
@@ -105,6 +106,7 @@ try {
         }
         session_regenerate_id(true);
         $_SESSION['user'] = ['id' => (int)$user['id'], 'name' => $user['name'], 'email' => $user['email']];
+        $_SESSION['expires_at'] = time() + SESSION_DURATION;
         json_response(['ok' => true, 'message' => 'Signed in successfully.']);
     }
 

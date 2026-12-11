@@ -14,8 +14,8 @@ function send_otp_email(string $email, string $name, string $code): bool {
         $mail->isSMTP();
         $mail->Host = env_value('SMTP_HOST', 'smtp.gmail.com');
         $mail->SMTPAuth = true;
-        $mail->Username = env_value('SMTP_USER');
-        $mail->Password = env_value('SMTP_PASS');
+        $mail->Username = trim(env_value('SMTP_USER'));
+        $mail->Password = preg_replace('/\s+/', '', env_value('SMTP_PASS'));
         $secure = strtolower(env_value('SMTP_SECURE', 'ssl'));
         $mail->SMTPSecure = $secure === 'tls'
             ? PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS

@@ -55,6 +55,24 @@ document.getElementById('logoutBtn')?.addEventListener('click', async () => {
   try { await api('logout'); location.reload(); } catch (err) { alert(err.message); }
 });
 
+const sessionTimer = document.getElementById('sessionTimer');
+if (sessionTimer) {
+  const expiresAt = Number(sessionTimer.dataset.expiresAt);
+  let redirecting = false;
+  const updateSessionTimer = () => {
+    const remaining = Math.max(0, expiresAt - Math.floor(Date.now() / 1000));
+    const minutes = Math.floor(remaining / 60).toString().padStart(2, '0');
+    const seconds = (remaining % 60).toString().padStart(2, '0');
+    sessionTimer.querySelector('strong').textContent = `${minutes}:${seconds}`;
+    if (remaining === 0 && !redirecting) {
+      redirecting = true;
+      location.replace(location.href);
+    }
+  };
+  updateSessionTimer();
+  setInterval(updateSessionTimer, 1000);
+}
+
 const modal = document.getElementById('createModal');
 document.getElementById('openCreate')?.addEventListener('click', () => modal.classList.remove('hidden'));
 document.getElementById('closeCreate')?.addEventListener('click', () => modal.classList.add('hidden'));

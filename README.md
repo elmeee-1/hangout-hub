@@ -48,6 +48,7 @@ The SQLite database is created automatically at `var/hangout.sqlite`.
 
 - Register and verify email with a 6-digit OTP (10-minute expiry)
 - Sign in and sign out
+- Fixed 30-minute sign-in session with a visible countdown; reloading the page does not extend it
 - Create public and private rooms
 - Join public rooms
 - Join private rooms using an invite code

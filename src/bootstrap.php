@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 define('BASE_PATH', dirname(__DIR__));
+define('SESSION_DURATION', 1800);
 
 function load_env(string $file): void {
     if (!is_file($file)) return;
@@ -36,6 +37,15 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
         'samesite' => 'Lax'
     ]);
     session_start();
+}
+
+if (isset($_SESSION['user'])) {
+    if (!isset($_SESSION['expires_at']) || !is_int($_SESSION['expires_at'])) {
+        $_SESSION['expires_at'] = time() + SESSION_DURATION;
+    } elseif ($_SESSION['expires_at'] <= time()) {
+        $_SESSION = [];
+        session_regenerate_id(true);
+    }
 }
 
 function db(): PDO {
