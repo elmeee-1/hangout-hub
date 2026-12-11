@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/src/bootstrap.php';
-require_once dirname(__DIR__) . '/src/mailer.php';
 
 $data = request_data();
 $action = $data['action'] ?? $_GET['action'] ?? '';
@@ -18,94 +17,34 @@ try {
             json_response(['ok' => false, 'message' => 'Enter your name, a valid email, and a password of at least 8 characters.'], 422);
         }
 
-        $check = $pdo->prepare('SELECT id, is_verified FROM users WHERE email = ?');
+        $check = $pdo->prepare('SELECT id FROM users WHERE email = ?');
         $check->execute([$email]);
-        $existing = $check->fetch();
-        if ($existing && (int)$existing['is_verified'] === 1) {
+        if ($check->fetch()) {
             json_response(['ok' => false, 'message' => 'This email already has an account. Please sign in.'], 409);
         }
 
-        $pdo->beginTransaction();
-        if ($existing) {
-            $userId = (int)$existing['id'];
-            $stmt = $pdo->prepare('UPDATE users SET name = ?, password_hash = ? WHERE id = ?');
-            $stmt->execute([$name, password_hash($password, PASSWORD_DEFAULT), $userId]);
-            $pdo->prepare('DELETE FROM otp_codes WHERE user_id = ?')->execute([$userId]);
-        } else {
-            $stmt = $pdo->prepare('INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)');
-            $stmt->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT)]);
-            $userId = (int)$pdo->lastInsertId();
-        }
+        $stmt = $pdo->prepare('INSERT INTO users (name, email, password_hash, is_verified) VALUES (?, ?, ?, 1)');
+        $stmt->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT)]);
+        $userId = (int)$pdo->lastInsertId();
 
-        $code = (string)random_int(100000, 999999);
-        $otp = $pdo->prepare('INSERT INTO otp_codes (user_id, code_hash, expires_at, created_at) VALUES (?, ?, ?, ?)');
-        $otp->execute([$userId, password_hash($code, PASSWORD_DEFAULT), time() + 600, time()]);
-        $pdo->commit();
-
-        $_SESSION['pending_user_id'] = $userId;
-        $_SESSION['pending_email'] = $email;
-        $_SESSION['show_otp_once'] = true;
-        if (!send_otp_email($email, $name, $code)) {
-            json_response(['ok' => false, 'message' => 'Your account was created, but the email could not be sent. Check SMTP settings in .env, then use Resend code.'], 500);
-        }
-        json_response(['ok' => true, 'message' => 'Verification code sent to your email.']);
-    }
-
-    if ($action === 'verify') {
-        $userId = (int)($_SESSION['pending_user_id'] ?? 0);
-        $code = trim((string)($data['code'] ?? ''));
-        if (!$userId || !preg_match('/^\d{6}$/', $code)) {
-            json_response(['ok' => false, 'message' => 'Enter the 6-digit code sent to your email.'], 422);
-        }
-        $stmt = $pdo->prepare('SELECT * FROM otp_codes WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 1');
-        $stmt->execute([$userId]);
-        $otp = $stmt->fetch();
-        if (!$otp || (int)$otp['expires_at'] < time() || !password_verify($code, $otp['code_hash'])) {
-            json_response(['ok' => false, 'message' => 'The code is invalid or expired.'], 422);
-        }
-        $pdo->prepare('UPDATE users SET is_verified = 1 WHERE id = ?')->execute([$userId]);
-        $pdo->prepare('DELETE FROM otp_codes WHERE user_id = ?')->execute([$userId]);
-        $stmt = $pdo->prepare('SELECT id, name, email FROM users WHERE id = ?');
-        $stmt->execute([$userId]);
         session_regenerate_id(true);
-        $_SESSION['user'] = $stmt->fetch();
+        $_SESSION['user'] = ['id' => $userId, 'name' => $name, 'email' => $email];
         $_SESSION['expires_at'] = time() + SESSION_DURATION;
-        unset($_SESSION['pending_user_id'], $_SESSION['pending_email']);
-        json_response(['ok' => true, 'message' => 'Email verified. Welcome to Hangout Hub!']);
-    }
-
-    if ($action === 'resend-otp') {
-        $userId = (int)($_SESSION['pending_user_id'] ?? 0);
-        if (!$userId) json_response(['ok' => false, 'message' => 'Start registration again.'], 400);
-        $stmt = $pdo->prepare('SELECT name, email FROM users WHERE id = ?');
-        $stmt->execute([$userId]);
-        $user = $stmt->fetch();
-        if (!$user) json_response(['ok' => false, 'message' => 'Account not found.'], 404);
-        $code = (string)random_int(100000, 999999);
-        $pdo->prepare('DELETE FROM otp_codes WHERE user_id = ?')->execute([$userId]);
-        $pdo->prepare('INSERT INTO otp_codes (user_id, code_hash, expires_at, created_at) VALUES (?, ?, ?, ?)')
-            ->execute([$userId, password_hash($code, PASSWORD_DEFAULT), time() + 600, time()]);
-        if (!send_otp_email($user['email'], $user['name'], $code)) {
-            json_response(['ok' => false, 'message' => 'Email could not be sent. Check your SMTP settings.'], 500);
-        }
-        json_response(['ok' => true, 'message' => 'A new code has been sent.']);
+        unset($_SESSION['pending_user_id'], $_SESSION['pending_email'], $_SESSION['show_otp_once']);
+        json_response(['ok' => true, 'message' => 'Account created. Welcome to Hangout Hub!']);
     }
 
     if ($action === 'login') {
         $email = strtolower(trim((string)($data['email'] ?? '')));
         $password = (string)($data['password'] ?? '');
-        $stmt = $pdo->prepare('SELECT id, name, email, password_hash, is_verified FROM users WHERE email = ?');
+        $stmt = $pdo->prepare('SELECT id, name, email, password_hash FROM users WHERE email = ?');
         $stmt->execute([$email]);
         $user = $stmt->fetch();
         if (!$user || !password_verify($password, $user['password_hash'])) {
             json_response(['ok' => false, 'message' => 'Incorrect email or password.'], 401);
         }
-        if (!(int)$user['is_verified']) {
-            $_SESSION['pending_user_id'] = (int)$user['id'];
-            $_SESSION['pending_email'] = $user['email'];
-            json_response(['ok' => false, 'message' => 'Verify your email first. You can resend the code.', 'needs_verification' => true], 403);
-        }
         session_regenerate_id(true);
+        unset($_SESSION['pending_user_id'], $_SESSION['pending_email'], $_SESSION['show_otp_once']);
         $_SESSION['user'] = ['id' => (int)$user['id'], 'name' => $user['name'], 'email' => $user['email']];
         $_SESSION['expires_at'] = time() + SESSION_DURATION;
         json_response(['ok' => true, 'message' => 'Signed in successfully.']);
