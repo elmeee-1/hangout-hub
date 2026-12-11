@@ -2,6 +2,19 @@
 require_once dirname(__DIR__) . '/src/bootstrap.php';
 $user = current_user();
 $pendingEmail = $_SESSION['pending_email'] ?? '';
+$showVerification = false;
+
+// Show the OTP screen only once after registration.
+// If the user reloads while waiting, clear the pending step and return home.
+if ($pendingEmail !== '') {
+    if (!empty($_SESSION['show_otp_once'])) {
+        $showVerification = true;
+        unset($_SESSION['show_otp_once']);
+    } else {
+        unset($_SESSION['pending_user_id'], $_SESSION['pending_email']);
+        $pendingEmail = '';
+    }
+}
 $csrf = csrf_token();
 ?>
 <!doctype html>
@@ -30,7 +43,7 @@ $csrf = csrf_token();
         <div class="feature-row"><span>01 / Create a room</span><span>02 / Invite your people</span><span>03 / Make it happen</span></div>
       </section>
       <section class="auth-card">
-        <?php if ($pendingEmail): ?>
+        <?php if ($showVerification): ?>
           <div id="verifyPanel">
             <div class="eyebrow">ONE LAST STEP</div><h2>Check your email</h2>
             <p class="muted">We sent a 6-digit code to <strong><?= htmlspecialchars($pendingEmail) ?></strong>.</p>
