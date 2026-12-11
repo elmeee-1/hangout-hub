@@ -37,18 +37,6 @@ document.getElementById('loginForm')?.addEventListener('submit', async e => {
 document.getElementById('registerForm')?.addEventListener('submit', async e => {
   e.preventDefault();
   try { await api('register', formValues(e.target)); location.reload(); }
-  catch (err) {
-    showNotice(err.message, true);
-    if (err.message.includes('account was created')) setTimeout(() => location.reload(), 1200);
-  }
-});
-document.getElementById('verifyForm')?.addEventListener('submit', async e => {
-  e.preventDefault();
-  try { await api('verify', formValues(e.target)); location.reload(); }
-  catch (err) { showNotice(err.message, true); }
-});
-document.getElementById('resendBtn')?.addEventListener('click', async () => {
-  try { const r = await api('resend-otp'); showNotice(r.message); }
   catch (err) { showNotice(err.message, true); }
 });
 document.getElementById('logoutBtn')?.addEventListener('click', async () => {
