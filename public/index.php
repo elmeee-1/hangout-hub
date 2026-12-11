@@ -1,20 +1,7 @@
 <?php
 require_once dirname(__DIR__) . '/src/bootstrap.php';
 $user = current_user();
-$pendingEmail = $_SESSION['pending_email'] ?? '';
-$showVerification = false;
-
-// Show the OTP screen only once after registration.
-// If the user reloads while waiting, clear the pending step and return home.
-if ($pendingEmail !== '') {
-    if (!empty($_SESSION['show_otp_once'])) {
-        $showVerification = true;
-        unset($_SESSION['show_otp_once']);
-    } else {
-        unset($_SESSION['pending_user_id'], $_SESSION['pending_email']);
-        $pendingEmail = '';
-    }
-}
+unset($_SESSION['pending_user_id'], $_SESSION['pending_email'], $_SESSION['show_otp_once']);
 $csrf = csrf_token();
 ?>
 <!doctype html>
@@ -43,32 +30,20 @@ $csrf = csrf_token();
         <div class="feature-row"><span>01 / Create a room</span><span>02 / Invite your people</span><span>03 / Make it happen</span></div>
       </section>
       <section class="auth-card">
-        <?php if ($showVerification): ?>
-          <div id="verifyPanel">
-            <div class="eyebrow">ONE LAST STEP</div><h2>Check your email</h2>
-            <p class="muted">We sent a 6-digit code to <strong><?= htmlspecialchars($pendingEmail) ?></strong>.</p>
-            <form id="verifyForm">
-              <label>Verification code</label><input name="code" inputmode="numeric" maxlength="6" placeholder="000000" required>
-              <button class="btn btn-primary full" type="submit">Verify email</button>
-            </form>
-            <button class="text-button" id="resendBtn">Resend code</button>
-          </div>
-        <?php else: ?>
-          <div class="tabs"><button class="tab active" data-tab="login">Sign in</button><button class="tab" data-tab="register">Create account</button></div>
-          <form id="loginForm" class="auth-form">
-            <h2>Welcome back</h2><p class="muted">Sign in to pick up where your group left off.</p>
-            <label>Email</label><input type="email" name="email" placeholder="you@example.com" required>
-            <label>Password</label><input type="password" name="password" placeholder="Your password" required>
-            <button class="btn btn-primary full" type="submit">Sign in</button>
-          </form>
-          <form id="registerForm" class="auth-form hidden">
-            <h2>Make it official</h2><p class="muted">Create your account and bring your people together.</p>
-            <label>Your name</label><input name="name" maxlength="80" placeholder="Your name" required>
-            <label>Email</label><input type="email" name="email" placeholder="you@example.com" required>
-            <label>Password</label><input type="password" name="password" minlength="8" placeholder="At least 8 characters" required>
-            <button class="btn btn-primary full" type="submit">Create account</button>
-          </form>
-        <?php endif; ?>
+        <div class="tabs"><button class="tab active" data-tab="login">Sign in</button><button class="tab" data-tab="register">Create account</button></div>
+        <form id="loginForm" class="auth-form">
+          <h2>Welcome back</h2><p class="muted">Sign in to pick up where your group left off.</p>
+          <label>Email</label><input type="email" name="email" placeholder="you@example.com" required>
+          <label>Password</label><input type="password" name="password" placeholder="Your password" required>
+          <button class="btn btn-primary full" type="submit">Sign in</button>
+        </form>
+        <form id="registerForm" class="auth-form hidden">
+          <h2>Make it official</h2><p class="muted">Create your account and bring your people together. No email verification needed.</p>
+          <label>Your name</label><input name="name" maxlength="80" placeholder="Your name" required>
+          <label>Email</label><input type="email" name="email" placeholder="you@example.com" required>
+          <label>Password</label><input type="password" name="password" minlength="8" placeholder="At least 8 characters" required>
+          <button class="btn btn-primary full" type="submit">Create account</button>
+        </form>
         <div id="notice" class="notice" role="status"></div>
       </section>
     </main>
