@@ -165,3 +165,23 @@ if (document.getElementById('roomGrid')) {
   loadRooms();
   setInterval(() => { if (activeRoomId) loadMessages(); }, 5000);
 }
+
+
+// Small interface interactions: entrance reveals, modal keyboard support and button feedback.
+document.querySelectorAll('.auth-form, .create-trigger, .text-button, .room-card .btn').forEach(el => {
+  el.addEventListener('pointerdown', () => el.classList.add('is-pressed'));
+  ['pointerup', 'pointerleave', 'blur'].forEach(eventName => el.addEventListener(eventName, () => el.classList.remove('is-pressed')));
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && modal && !modal.classList.contains('hidden')) modal.classList.add('hidden');
+});
+const observeCards = () => {
+  document.querySelectorAll('.room-card').forEach((card, index) => {
+    card.style.animationDelay = Math.min(index * 70, 350) + 'ms';
+  });
+};
+const roomGridForMotion = document.getElementById('roomGrid');
+if (roomGridForMotion) {
+  const roomObserver = new MutationObserver(observeCards);
+  roomObserver.observe(roomGridForMotion, { childList: true });
+}
