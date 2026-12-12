@@ -3,89 +3,76 @@ require_once dirname(__DIR__) . '/src/bootstrap.php';
 $user = current_user();
 unset($_SESSION['pending_user_id'], $_SESSION['pending_email'], $_SESSION['show_otp_once']);
 $csrf = csrf_token();
+$name = $user ? htmlspecialchars($user['name']) : '';
+$initial = $user ? strtoupper(substr($user['name'], 0, 1)) : 'H';
 ?>
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><?= htmlspecialchars(env_value('APP_NAME', 'Hangout Hub')) ?></title>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101114">
+  <title><?= htmlspecialchars(env_value('APP_NAME', 'Hangout Hub')) ?> — Find your people</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/style.css">
 </head>
-<body>
-<div class="site-shell">
-  <header class="topbar">
-    <a class="brand" href="/"><span class="brand-mark">H</span> Hangout Hub</a>
-    <?php if ($user): ?>
-      <div class="user-area"><span><?= htmlspecialchars($user['name']) ?></span><span id="sessionTimer" data-expires-at="<?= (int)$_SESSION['expires_at'] ?>">Session ends in <strong>30:00</strong></span><button class="btn btn-quiet" id="logoutBtn">Log out</button></div>
-    <?php else: ?><span class="top-note">Your people. Your plans.</span><?php endif; ?>
-  </header>
-
-  <?php if (!$user): ?>
-    <main class="auth-layout">
-      <section class="intro">
-        <div class="eyebrow">MAKE TIME FOR YOUR PEOPLE</div>
-        <h1>Good plans start<br><em>with a room.</em></h1>
-        <p>Create a space for football, gaming, coffee, picnics and whatever your group feels like doing.</p>
-        <div class="feature-row"><span>01 / Create a room</span><span>02 / Invite your people</span><span>03 / Make it happen</span></div>
+<body class="<?= $user ? 'app-mode' : 'auth-mode' ?>">
+<?php if (!$user): ?>
+  <main class="auth-screen">
+    <nav class="auth-nav"><a class="brand" href="#"><span class="brand-icon">h.</span> hangout<span class="brand-light">hub</span></a><span class="nav-caption">THE CAMPUS IS YOURS.</span></nav>
+    <section class="auth-hero">
+      <div class="hero-copy"><span class="pill"><i class="pulse-dot"></i> YOUR CAMPUS, CONNECTED</span><h1>Less scrolling.<br><span>More living.</span></h1><p>Meet your people, find your next plan, build your community. Everything happening around campus, in one place.</p><div class="hero-tags"><span>✳ Real connections</span><span>✳ Spontaneous plans</span><span>✳ Your kind of people</span></div><div class="hero-orbit"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit-core">hh<span>✳</span></div><b class="float-tag tag-a">⚽ 5v5 tonight</b><b class="float-tag tag-b">☕ coffee?</b><b class="float-tag tag-c">+ 24 online</b></div></div>
+      <section class="auth-card"><div class="auth-card-top"><span class="eyebrow">YOUR NEXT CHAPTER</span><span class="sparkle">✳</span></div><div class="tabs"><button class="tab active" data-tab="login">Sign in</button><button class="tab" data-tab="register">Create account</button></div>
+        <form id="loginForm" class="auth-form"><h2>Welcome back.</h2><p class="muted">Your people are one click away.</p><label>Email address</label><input type="email" name="email" placeholder="you@example.com" required><label>Password</label><input type="password" name="password" placeholder="Your password" required><button class="btn btn-primary full" type="submit">Enter Hangout Hub <span>↗</span></button></form>
+        <form id="registerForm" class="auth-form hidden"><h2>Find your crowd.</h2><p class="muted">Create your account. Your campus era starts here.</p><label>Your name</label><input name="name" maxlength="80" placeholder="What should we call you?" required><label>Email address</label><input type="email" name="email" placeholder="you@example.com" required><label>Password</label><input type="password" name="password" minlength="8" placeholder="At least 8 characters" required><button class="btn btn-primary full" type="submit">Create my account <span>↗</span></button></form><div id="notice" class="notice" role="status"></div><div class="auth-foot">By continuing, you agree to keep this space welcoming.</div>
       </section>
-      <section class="auth-card">
-        <div class="tabs"><button class="tab active" data-tab="login">Sign in</button><button class="tab" data-tab="register">Create account</button></div>
-        <form id="loginForm" class="auth-form">
-          <h2>Welcome back</h2><p class="muted">Sign in to pick up where your group left off.</p>
-          <label>Email</label><input type="email" name="email" placeholder="you@example.com" required>
-          <label>Password</label><input type="password" name="password" placeholder="Your password" required>
-          <button class="btn btn-primary full" type="submit">Sign in</button>
-        </form>
-        <form id="registerForm" class="auth-form hidden">
-          <h2>Make it official</h2><p class="muted">Create your account and bring your people together. No email verification needed.</p>
-          <label>Your name</label><input name="name" maxlength="80" placeholder="Your name" required>
-          <label>Email</label><input type="email" name="email" placeholder="you@example.com" required>
-          <label>Password</label><input type="password" name="password" minlength="8" placeholder="At least 8 characters" required>
-          <button class="btn btn-primary full" type="submit">Create account</button>
-        </form>
-        <div id="notice" class="notice" role="status"></div>
-      </section>
+    </section><footer class="auth-footer"><span>HANGOUT HUB © 2026</span><span>BUILT FOR CAMPUS LIFE, NOT THE ALGORITHM.</span></footer>
+  </main>
+<?php else: ?>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand side-brand" href="#"><span class="brand-icon">h.</span> hangout<span class="brand-light">hub</span></a>
+      <div class="campus-switch"><span class="campus-symbol">⌂</span><span><small>YOUR SPACE</small><strong>Campus Central</strong></span><span class="chevron">⌄</span></div>
+      <div class="side-label">YOUR WORLD</div>
+      <nav class="side-nav">
+        <button class="side-link active" data-view="home"><span>⌂</span> Home <kbd>⌘1</kbd></button>
+        <button class="side-link" data-view="discover"><span>✳</span> Discover <b class="nav-new">NEW</b></button>
+        <button class="side-link" data-view="messages"><span>▤</span> Messages <i class="nav-count">3</i></button>
+        <button class="side-link" data-view="communities"><span>◈</span> Communities</button>
+        <button class="side-link" data-view="hangouts"><span>↗</span> Hangout plans</button>
+        <button class="side-link" data-view="matches"><span>♡</span> Connections</button>
+      </nav>
+      <div class="side-label side-label-row">YOUR COMMUNITIES <button id="openCreate" title="Create a room">＋</button></div>
+      <div class="community-list"><button class="community-item"><i class="community-dot dot-purple">✦</i> Semlalia students <small>12</small></button><button class="community-item"><i class="community-dot dot-orange">⚽</i> Football crew <small>8</small></button><button class="community-item"><i class="community-dot dot-blue">⌘</i> Late night coders <small>5</small></button><button class="community-item"><i class="community-dot dot-green">☕</i> Coffee people <small>3</small></button></div>
+      <div class="sidebar-bottom"><div class="mini-profile"><div class="avatar avatar-me"><?= $initial ?></div><span><strong><?= $name ?></strong><small>Campus member</small></span><button id="logoutBtn" title="Log out">↗</button></div></div>
+    </aside>
+    <main class="main-area">
+      <header class="app-topbar"><div class="mobile-brand"><span class="brand-icon">h.</span> hangout<span class="brand-light">hub</span></div><div class="breadcrumb">Your campus <span>/</span> <strong id="viewTitle">Home</strong></div><div class="top-actions"><label class="global-search"><span>⌕</span><input id="globalSearch" placeholder="Search people, rooms, plans..."><kbd>⌘ K</kbd></label><button class="icon-btn" title="Notifications" id="notificationsBtn">♧<i class="notification-dot"></i></button><button class="avatar avatar-me top-avatar" title="<?= $name ?>"><?= $initial ?></button></div></header>
+      <div class="view-content" id="view-home">
+        <section class="welcome-row"><div><div class="eyebrow"><i class="pulse-dot"></i> SATURDAY, DECEMBER 12</div><h1>Hey, <?= $name ?> <span class="wave">✳</span></h1><p>Your campus is awake. What's the move?</p></div><button class="btn btn-primary" id="openCreateMain">＋ Start a hangout</button></section>
+        <section class="story-strip"><button class="story-add"><span>＋</span><small>Your story</small></button><button class="story"><i class="story-ring ring-pink">A</i><small>Amal</small></button><button class="story"><i class="story-ring ring-blue">Y</i><small>Youssef</small></button><button class="story"><i class="story-ring ring-orange">S</i><small>Salma</small></button><button class="story"><i class="story-ring ring-green">M</i><small>Mehdi</small></button><button class="story"><i class="story-ring ring-purple">N</i><small>Nour</small></button><button class="story"><i class="story-ring ring-cyan">O</i><small>Omar</small></button><span class="story-hint">People are sharing their day →</span></section>
+        <div class="home-grid"><section class="feed-column"><div class="section-title"><div><span class="eyebrow">THE CAMPUS PULSE</span><h2>Your feed <span class="live-label"><i></i> LIVE</span></h2></div><button class="filter-btn">For you⌄</button></div>
+          <form class="composer" id="postForm"><div class="avatar avatar-me"><?= $initial ?></div><div class="composer-main"><input id="postInput" name="post" placeholder="What's happening around campus?" maxlength="500"><div class="composer-tools"><span>✧ Share a moment</span><div><button type="button" class="composer-tool">▧ Photo</button><button type="button" class="composer-tool">☺ Feeling</button><button class="btn btn-primary btn-small" type="submit">Post ↗</button></div></div></div></form>
+          <div id="feedList" class="feed-list"><article class="post-card"><div class="post-head"><div class="avatar avatar-pink">A</div><div class="post-author"><strong>Amal Benali <span class="verified">✓</span></strong><small>Semlalia · 12 min ago</small></div><button class="more-btn">···</button></div><p>Anyone up for a sunset walk around the gardens later? No plans, just good conversations 🌅</p><div class="post-visual visual-sunset"><span>THE BEST PLANS<br>ARE UNPLANNED.</span><i>✳</i></div><div class="post-stats"><span>♡ 18 reactions</span><span>6 comments</span></div><div class="post-actions"><button class="like-btn">♡ Like</button><button class="comment-btn">▢ Comment</button><button>↗ Share</button></div></article>
+          <article class="post-card"><div class="post-head"><div class="avatar avatar-blue">Y</div><div class="post-author"><strong>Youssef El Idrissi</strong><small>Football crew · 38 min ago</small></div><button class="more-btn">···</button></div><p>We need 2 more players for a 5v5 tonight. Intermediate level, good vibes only. Who's in? ⚽</p><div class="post-event"><span class="event-icon">⚽</span><span><b>5v5 under the lights</b><small>Today · 20:00 · Campus field</small></span><button class="btn btn-outline btn-small">I'm in</button></div><div class="post-stats"><span>♡ 9 reactions</span><span>4 comments</span></div><div class="post-actions"><button class="like-btn">♡ Like</button><button class="comment-btn">▢ Comment</button><button>↗ Share</button></div></article></div>
+        </section>
+        <aside class="right-rail"><section class="rail-card ai-card"><div class="ai-orb">✳</div><span class="eyebrow">YOUR CAMPUS SIDEKICK</span><h3>What's your vibe today?</h3><p>Tell me your mood. I'll find your people and your next plan.</p><div class="ai-prompts"><button data-prompt="Find me something fun to do today">✦ Something fun</button><button data-prompt="I want to meet new people">♡ Meet people</button><button data-prompt="Find a study group for me">⌘ Study together</button></div><div class="ai-chat-row"><input id="aiInput" placeholder="Ask your campus AI..."><button id="aiSend">↗</button></div><div id="aiReply" class="ai-reply hidden"></div></section>
+          <section class="rail-card"><div class="rail-heading"><h3>Happening now</h3><button data-view="hangouts">See all</button></div><div class="happening-item"><i class="happening-icon orange">⚽</i><span><b>Football at the field</b><small>8 people going · 2 spots</small></span><i class="online-dot"></i></div><div class="happening-item"><i class="happening-icon violet">🎮</i><span><b>Valorant squad</b><small>5 online · Join voice</small></span><i class="online-dot"></i></div><div class="happening-item"><i class="happening-icon green">☕</i><span><b>Late coffee run</b><small>3 people interested</small></span><i class="online-dot"></i></div></section>
+          <section class="rail-card online-card"><div class="rail-heading"><h3>Your people <span>24 online</span></h3><button data-view="messages">View</button></div><div class="online-person"><i class="avatar avatar-pink">A</i><span><b>Amal</b><small>Browsing the feed</small></span><i class="online-dot"></i></div><div class="online-person"><i class="avatar avatar-blue">Y</i><span><b>Youssef</b><small>In Football crew</small></span><i class="online-dot"></i></div><div class="online-person"><i class="avatar avatar-green">S</i><span><b>Salma</b><small>Available to chat</small></span><i class="online-dot"></i></div></section>
+          <div class="rail-footer">About · Guidelines · Privacy · Help<br>Made for campus, with ✳</div>
+        </aside></div>
+        <section class="rooms-section"><div class="section-title"><div><span class="eyebrow">FIND YOUR CORNER</span><h2>Open communities</h2></div><button class="filter-btn" data-view="communities">Explore all ↗</button></div><div id="roomGrid" class="room-grid"><p class="muted">Loading communities...</p></div></section>
+      </div>
+      <section class="view-content secondary-view hidden" id="view-discover"><div class="welcome-row"><div><span class="eyebrow">YOUR NEXT CONNECTION</span><h1>People worth <span>meeting.</span></h1><p>Discover students with your interests. Start with a hello, see where it goes.</p></div></div><div class="discover-grid"><article class="discover-card"><div class="discover-cover cover-one">✳</div><div class="discover-info"><div class="avatar avatar-pink">S</div><h3>Salma, 21</h3><p>Design student · Semlalia</p><div class="interest-tags"><i>Photography</i><i>Art</i><i>Coffee</i></div><p class="discover-bio">Collecting little moments, big playlists and new places.</p><div class="discover-actions"><button class="btn btn-outline pass-btn">Pass</button><button class="btn btn-primary connect-btn">♡ Say hello</button></div></div></article><article class="discover-card"><div class="discover-cover cover-two">☼</div><div class="discover-info"><div class="avatar avatar-blue">O</div><h3>Omar, 22</h3><p>Computer science · Semlalia</p><div class="interest-tags"><i>Football</i><i>Gaming</i><i>Tech</i></div><p class="discover-bio">Here for good code, better coffee and spontaneous matches.</p><div class="discover-actions"><button class="btn btn-outline pass-btn">Pass</button><button class="btn btn-primary connect-btn">♡ Say hello</button></div></div></article><article class="discover-card"><div class="discover-cover cover-three">☁</div><div class="discover-info"><div class="avatar avatar-green">N</div><h3>Nour, 20</h3><p>Economics · Cadi Ayyad</p><div class="interest-tags"><i>Books</i><i>Hiking</i><i>Music</i></div><p class="discover-bio">Let's trade book recommendations and find hidden spots.</p><div class="discover-actions"><button class="btn btn-outline pass-btn">Pass</button><button class="btn btn-primary connect-btn">♡ Say hello</button></div></div></article></div><p class="demo-note">Sample profiles preview the discovery experience. Real profiles and matching need connected user data.</p></section>
+      <section class="view-content secondary-view hidden" id="view-messages"><div class="welcome-row"><div><span class="eyebrow">STAY IN THE LOOP</span><h1>Your <span>messages.</span></h1><p>Room conversations are live from your Hangout Hub account.</p></div></div><div class="messages-layout"><div class="inbox-list"><div class="inbox-title">Recent conversations</div><button class="inbox-person active"><i class="avatar avatar-pink">A</i><span><b>Amal Benali</b><small>Are we still on for coffee?</small></span><time>2m</time></button><button class="inbox-person"><i class="avatar avatar-blue">Y</i><span><b>Football crew</b><small>Youssef: need 2 more players</small></span><time>18m</time></button><button class="inbox-person"><i class="avatar avatar-green">S</i><span><b>Study buddies</b><small>Salma sent a message</small></span><time>1h</time></button></div><div class="message-preview"><div class="message-preview-head"><i class="avatar avatar-pink">A</i><span><b>Amal Benali</b><small>Campus friend</small></span><i class="online-dot"></i></div><div class="message-preview-body"><span class="message-bubble">Hey! Are we still on for coffee? ☕</span><small>2:34 PM</small><span class="message-bubble mine">Absolutely. See you at the usual spot!</span><small class="mine-time">2:36 PM</small><p>Connect your real-time direct messaging service to enable this conversation.</p></div><div class="message-preview-compose"><input placeholder="Write a message..." disabled><button disabled>↗</button></div></div></div></section>
+      <section class="view-content secondary-view hidden" id="view-communities"><div class="welcome-row"><div><span class="eyebrow">YOUR TRIBES, YOUR RULES</span><h1>Find your <span>community.</span></h1><p>Join a room, meet your crew and make something happen.</p></div><button class="btn btn-primary" id="openCreateCommunity">＋ Create community</button></div><div id="communityRoomGrid" class="room-grid"></div></section>
+      <section class="view-content secondary-view hidden" id="view-hangouts"><div class="welcome-row"><div><span class="eyebrow">OFFLINE IS THE NEW ONLINE</span><h1>Make it <span>happen.</span></h1><p>Small plans turn into the best stories. Find something happening near campus.</p></div><button class="btn btn-primary" id="openCreateHangout">＋ Create a plan</button></div><div class="idea-grid"><article class="idea-card idea-football"><span>⚽ SPORTS</span><h3>Golden hour 5v5</h3><p>Get a team together and play until sunset.</p><small>Today · 18:30 · Campus field</small></article><article class="idea-card idea-coffee"><span>☕ SLOW MOMENTS</span><h3>Coffee & conversations</h3><p>Meet someone new over your favourite drink.</p><small>Tomorrow · 16:00 · Campus café</small></article><article class="idea-card idea-study"><span>⌘ STUDY MODE</span><h3>Focus room</h3><p>Quiet study session, shared motivation.</p><small>Monday · 10:00 · Library</small></article><article class="idea-card idea-picnic"><span>🌿 OUTDOORS</span><h3>Weekend picnic</h3><p>Bring a snack, bring a friend, stay awhile.</p><small>Saturday · 15:00 · Gardens</small></article></div><p class="demo-note">Ideas are examples. Create a room to coordinate a real plan with members.</p></section>
+      <section class="view-content secondary-view hidden" id="view-matches"><div class="welcome-row"><div><span class="eyebrow">GOOD PEOPLE, GOOD ENERGY</span><h1>Make new <span>connections.</span></h1><p>Meet people through shared interests and campus communities.</p></div><button class="btn btn-primary" data-view="discover">Discover people ↗</button></div><div class="connection-panel"><div class="connection-symbol">♡</div><h2>Your connections start with a hello.</h2><p>Browse student profiles, find common interests and send a connection request.</p><button class="btn btn-primary" data-view="discover">Explore people</button></div></section>
     </main>
-  <?php else: ?>
-    <main class="dashboard">
-      <section class="dash-heading"><div><div class="eyebrow">YOUR COMMUNITY</div><h1>What are we <em>doing?</em></h1><p class="muted">Find a plan or start one of your own.</p></div><button class="btn btn-primary" id="openCreate">+ Create a room</button></section>
-      <section class="quick-grid">
-        <article class="quick-card"><span class="quick-icon">⚽</span><h3>Football</h3><p>5v5, 7v7 and match plans.</p></article>
-        <article class="quick-card"><span class="quick-icon">🎮</span><h3>Gaming</h3><p>Find your squad and play.</p></article>
-        <article class="quick-card"><span class="quick-icon">☕</span><h3>Coffee break</h3><p>Small plans, good talks.</p></article>
-        <article class="quick-card"><span class="quick-icon">🌿</span><h3>Picnic</h3><p>Get outside together.</p></article>
-      </section>
-      <section class="rooms-section">
-        <div class="section-heading"><div><div class="eyebrow">THE GROUP CHAT STARTS HERE</div><h2>Open rooms</h2></div><button class="text-button" id="refreshRooms">Refresh ↻</button></div>
-        <div id="roomGrid" class="room-grid"><p class="muted">Loading rooms...</p></div>
-      </section>
-      <section class="join-private"><div><h3>Have a private invite code?</h3><p class="muted">Enter the code shared by the room owner.</p></div><form id="joinForm"><input name="invite_code" placeholder="8-character code" maxlength="8" required><button class="btn btn-dark" type="submit">Join private room</button></form></section>
-      <section id="chatPanel" class="chat-panel hidden">
-        <div class="section-heading"><div><div class="eyebrow">ROOM CONVERSATION</div><h2 id="chatTitle">Chat</h2></div><button class="text-button" id="closeChat">Close ×</button></div>
-        <div id="messages" class="messages"></div>
-        <form id="messageForm" class="message-form"><input name="body" maxlength="1000" placeholder="Write a message..." required><button class="btn btn-primary">Send</button></form>
-      </section>
-    </main>
-  <?php endif; ?>
-  <footer>HANGOUT HUB <span>·</span> Make room for real life.</footer>
-</div>
-
-<div class="modal hidden" id="createModal">
-  <div class="modal-card">
-    <button class="modal-close" id="closeCreate">×</button>
-    <div class="eyebrow">START SOMETHING</div><h2>Create a room</h2>
-    <form id="createForm">
-      <label>Room name</label><input name="name" maxlength="80" placeholder="Sunday 5v5 football" required>
-      <label>Activity</label><select name="activity"><option>Football</option><option>Gaming</option><option>Coffee</option><option>Picnic</option><option>Study</option><option>Other</option></select>
-      <label>Description</label><textarea name="description" maxlength="300" placeholder="Add a few details..."></textarea>
-      <label class="check-row"><input type="checkbox" name="is_private" value="1"> Make this room private</label>
-      <button class="btn btn-primary full" type="submit">Create room</button>
-    </form>
-    <div id="inviteResult" class="invite-result hidden"></div>
   </div>
-</div>
-<script>window.HH_CSRF = <?= json_encode($csrf) ?>;</script>
-<script src="assets/app.js"></script>
-</body>
-</html>
+  <div class="mobile-nav"><button class="active" data-view="home">⌂<small>Home</small></button><button data-view="discover">✳<small>Discover</small></button><button data-view="messages">▤<small>Inbox</small></button><button data-view="communities">◈<small>Groups</small></button><button data-view="matches">♡<small>People</small></button></div>
+  <div class="toast" id="toast"></div>
+  <div class="modal hidden" id="createModal"><div class="modal-card"><button class="modal-close" id="closeCreate">×</button><span class="eyebrow">BRING PEOPLE TOGETHER</span><h2>Create a community</h2><form id="createForm"><label>Community name</label><input name="name" maxlength="80" placeholder="Sunday 5v5 football" required><label>Category</label><select name="activity"><option>Football</option><option>Gaming</option><option>Coffee</option><option>Picnic</option><option>Study</option><option>Other</option></select><label>What's it about?</label><textarea name="description" maxlength="300" placeholder="Set the vibe..."></textarea><label class="check-row"><input type="checkbox" name="is_private" value="1"> Private community (invite only)</label><button class="btn btn-primary full" type="submit">Create community ↗</button></form><div id="inviteResult" class="invite-result hidden"></div></div></div>
+<?php endif; ?>
+<script>window.HH_CSRF = <?= json_encode($csrf) ?>;</script><script src="assets/app.js"></script>
+</body></html>
