@@ -160,6 +160,84 @@ try {
         json_response(['ok' => true, 'voted' => $voted]);
     }
 
+
+    if ($action === 'create-post') {
+        $body = clean_text((string)($data['body'] ?? ''), 500);
+        if ($body === '') json_response(['ok' => false, 'message' => 'Write something first.'], 422);
+        $stmt = $pdo->prepare('INSERT INTO posts (user_id, body) VALUES (?, ?)');
+        $stmt->execute([$user['id'], $body]);
+        json_response(['ok' => true, 'post_id' => (int)$pdo->lastInsertId()]);
+    }
+
+    if ($action === 'posts') {
+        $stmt = $pdo->prepare('SELECT p.id, p.body, p.created_at, u.id AS user_id, u.name, (SELECT COUNT(*) FROM post_likes l WHERE l.post_id=p.id) AS likes, EXISTS(SELECT 1 FROM post_likes mine WHERE mine.post_id=p.id AND mine.user_id=?) AS liked FROM posts p JOIN users u ON u.id=p.user_id ORDER BY p.id DESC LIMIT 50');
+        $stmt->execute([$user['id']]);
+        json_response(['ok' => true, 'posts' => $stmt->fetchAll()]);
+    }
+
+    if ($action === 'toggle-like') {
+        $postId = (int)($data['post_id'] ?? 0);
+        $check = $pdo->prepare('SELECT 1 FROM posts WHERE id=?');
+        $check->execute([$postId]);
+        if (!$check->fetchColumn()) json_response(['ok' => false, 'message' => 'Post not found.'], 404);
+        $check = $pdo->prepare('SELECT 1 FROM post_likes WHERE post_id=? AND user_id=?');
+        $check->execute([$postId, $user['id']]);
+        if ($check->fetchColumn()) {
+            $pdo->prepare('DELETE FROM post_likes WHERE post_id=? AND user_id=?')->execute([$postId, $user['id']]);
+            $liked = false;
+        } else {
+            $pdo->prepare('INSERT INTO post_likes (post_id,user_id) VALUES (?,?)')->execute([$postId, $user['id']]);
+            $liked = true;
+        }
+        $count = $pdo->prepare('SELECT COUNT(*) FROM post_likes WHERE post_id=?');
+        $count->execute([$postId]);
+        json_response(['ok' => true, 'liked' => $liked, 'likes' => (int)$count->fetchColumn()]);
+    }
+
+    if ($action === 'room-members') {
+        $roomId = (int)($_GET['room_id'] ?? 0);
+        $check = $pdo->prepare('SELECT 1 FROM room_members WHERE room_id=? AND user_id=?');
+        $check->execute([$roomId, $user['id']]);
+        if (!$check->fetchColumn()) json_response(['ok' => false, 'message' => 'Join this room first.'], 403);
+        $stmt = $pdo->prepare('SELECT u.id,u.name,rm.joined_at FROM room_members rm JOIN users u ON u.id=rm.user_id WHERE rm.room_id=? ORDER BY rm.joined_at');
+        $stmt->execute([$roomId]);
+        json_response(['ok' => true, 'members' => $stmt->fetchAll()]);
+    }
+
+    if ($action === 'ai-chat') {
+        $question = clean_text((string)($data['message'] ?? ''), 1200);
+        if ($question === '') json_response(['ok' => false, 'message' => 'Write a question first.'], 422);
+        $key = env_value('AI_API_KEY');
+        if ($key === '') json_response(['ok' => false, 'message' => 'AI is not configured yet. Add AI_API_KEY to your local .env file.'], 503);
+        $now = time();
+        if (isset($_SESSION['ai_last_request']) && $now - (int)$_SESSION['ai_last_request'] < 3) {
+            json_response(['ok' => false, 'message' => 'Please wait a moment before asking again.'], 429);
+        }
+        $_SESSION['ai_last_request'] = $now;
+        $roomsStmt = $pdo->prepare("SELECT r.name,r.activity,r.description,(SELECT COUNT(*) FROM room_members rm WHERE rm.room_id=r.id) AS members FROM rooms r WHERE r.is_private=0 ORDER BY r.id DESC LIMIT 20");
+        $roomsStmt->execute();
+        $rooms = $roomsStmt->fetchAll();
+        $context = json_encode($rooms, JSON_UNESCAPED_UNICODE);
+        $systemPrompt = "You are Hangout Hub's campus assistant. You are an AI helper, never pretend to be a human, never invent users, events, online counts or availability. Recommend only real public rooms in the supplied database context. If no suitable room exists, suggest the user create one. Be concise, friendly and practical. Current signed-in user: " . $user['name'] . ". Real public rooms: " . $context;
+        $endpoint = env_value('AI_API_URL', 'https://api.openai.com/v1/chat/completions');
+        $model = env_value('AI_MODEL', 'gpt-4o-mini');
+        $payload = json_encode(['model'=>$model,'messages'=>[['role'=>'system','content'=>$systemPrompt],['role'=>'user','content'=>$question]],'temperature'=>0.6,'max_tokens'=>350]);
+        $ch = curl_init($endpoint);
+        curl_setopt_array($ch, [CURLOPT_POST=>true,CURLOPT_RETURNTRANSFER=>true,CURLOPT_HTTPHEADER=>['Content-Type: application/json','Authorization: Bearer '.$key],CURLOPT_POSTFIELDS=>$payload,CURLOPT_TIMEOUT=>25]);
+        $raw = curl_exec($ch);
+        $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $curlError = curl_error($ch);
+        curl_close($ch);
+        if ($raw === false || $status < 200 || $status >= 300) {
+            error_log('Hangout AI error: HTTP '.$status.' '.$curlError.' '.(string)$raw);
+            json_response(['ok'=>false,'message'=>'The AI provider could not answer. Check your API key, model and PHP cURL extension.'], 502);
+        }
+        $decoded = json_decode($raw, true);
+        $answer = trim((string)($decoded['choices'][0]['message']['content'] ?? ''));
+        if ($answer === '') json_response(['ok'=>false,'message'=>'The AI provider returned an empty answer.'], 502);
+        json_response(['ok'=>true,'answer'=>$answer]);
+    }
+
     json_response(['ok' => false, 'message' => 'Unknown action.'], 404);
 } catch (Throwable $e) {
     if ($pdo->inTransaction()) $pdo->rollBack();
